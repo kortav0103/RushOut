@@ -58,3 +58,5 @@ supabase/.temp/
 
 # Repo context dumps
 repomix-output.*
+
+GEMINI.md
