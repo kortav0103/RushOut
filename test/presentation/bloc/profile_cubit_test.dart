@@ -442,7 +442,7 @@ void main() {
             getLevelsUseCase: GetLevels(levelRepo),
             saveProgressUseCase: SaveProgress(levelRepo),
             dailyRepository: dailyRepo,
-            submitScoreUseCase: SubmitScore(leaderboardRepo),
+            submitScoreUseCase: SubmitScore(dailyRepo),
             getLeaderboardUseCase: GetLeaderboard(leaderboardRepo),
           ),
         ),

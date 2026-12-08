@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../core/network/network_info.dart';
 import '../../core/services/audio_service.dart';
 import '../../core/services/tutorial_service.dart';
 import '../../domain/repositories/daily_challenge_repository.dart';
-import '../../domain/repositories/level_repository.dart';
 import '../../domain/usecases/get_levels.dart';
 import '../../domain/usecases/save_progress.dart';
 import '../../domain/usecases/get_leaderboard.dart';
@@ -24,8 +24,8 @@ import 'level_select_screen.dart';
 class HomeScreen extends StatefulWidget {
   final AudioService audioService;
   final TutorialService? tutorialService;
+  final NetworkInfo? networkInfo;
   final ProfileCubit? profileCubit;
-  final LevelRepository? levelRepository;
   final GetLevels getLevelsUseCase;
   final SaveProgress saveProgressUseCase;
   final DailyChallengeRepository dailyRepository;
@@ -36,8 +36,8 @@ class HomeScreen extends StatefulWidget {
     super.key,
     required this.audioService,
     this.tutorialService,
+    this.networkInfo,
     this.profileCubit,
-    this.levelRepository,
     required this.getLevelsUseCase,
     required this.saveProgressUseCase,
     required this.dailyRepository,
@@ -183,8 +183,7 @@ class _HomeScreenState extends State<HomeScreen> {
           submitScoreUseCase: widget.submitScoreUseCase,
           getLeaderboardUseCase: widget.getLeaderboardUseCase,
           audioService: widget.audioService,
-          levelRepository:
-              widget.levelRepository ?? widget.saveProgressUseCase.repository,
+          networkInfo: widget.networkInfo,
           profileCubit: widget.profileCubit,
           defaultPlayerName: widget.profileCubit?.state.username,
         ),

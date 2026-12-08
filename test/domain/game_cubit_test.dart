@@ -97,6 +97,10 @@ void main() {
       await cubit.requestHint();
       expect(cubit.state.activeHint, isNotNull);
       expect(cubit.state.activeHint!.vehicleId, 'B');
+      expect(
+        cubit.state.activeHintInstruction,
+        'Hint: Slide the glowing vehicle up 1 cell.',
+      );
       expect(cubit.state.remainingHints, 1);
 
       // Drag B down to row 3
@@ -105,7 +109,17 @@ void main() {
 
       expect(cubit.state.boardState.moveCount, 1);
       expect(cubit.state.activeHint, isNull);
+      expect(cubit.state.activeHintInstruction, isNull);
       expect(cubit.state.canUndo, isTrue);
+
+      // Next hint on clear exit path uses natural target-car copy without raw IDs/coords
+      await cubit.requestHint();
+      expect(cubit.state.activeHint!.vehicleId, 'A');
+      expect(
+        cubit.state.activeHintInstruction,
+        'Hint: Slide the pink car straight out to the exit!',
+      );
+      expect(cubit.state.remainingHints, 0);
 
       // Undo -> back to 0 moves
       cubit.undo();
@@ -120,8 +134,8 @@ void main() {
       expect(cubit.state.earnedStars, 3);
       expect(cubit.state.level.bestMoves, 2);
       expect(cubit.state.level.stars, 3);
-      // No 3-star bonus hint -> remainingHints stays 1
-      expect(cubit.state.remainingHints, 1);
+      // No 3-star bonus hint -> remainingHints stays 0
+      expect(cubit.state.remainingHints, 0);
 
       // Reset -> restores initial state
       cubit.reset();

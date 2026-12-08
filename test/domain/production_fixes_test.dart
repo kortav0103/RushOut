@@ -13,7 +13,6 @@ import 'package:rush_out/domain/entities/leaderboard_entry.dart';
 import 'package:rush_out/domain/entities/level.dart';
 import 'package:rush_out/domain/entities/move.dart';
 import 'package:rush_out/domain/repositories/daily_challenge_repository.dart';
-import 'package:rush_out/domain/repositories/leaderboard_repository.dart';
 import 'package:rush_out/domain/usecases/save_progress.dart';
 import 'package:rush_out/domain/usecases/submit_score.dart';
 import 'package:rush_out/presentation/bloc/daily_cubit.dart';
@@ -21,10 +20,12 @@ import 'package:rush_out/presentation/bloc/game_cubit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../helpers/in_memory_local_database_datasource.dart';
 
-class _FakeDailyChallengeRepository implements DailyChallengeRepository {
+class _FakeDailyChallengeRepository implements VerifiedDailyChallengeRepository {
   DailyChallenge challenge;
   int saveCompletionCalls = 0;
   int markSubmittedCalls = 0;
+  int submitCalls = 0;
+  String? lastSubmittedName;
 
   _FakeDailyChallengeRepository(this.challenge);
 
@@ -45,6 +46,40 @@ class _FakeDailyChallengeRepository implements DailyChallengeRepository {
   }
 
   @override
+  Future<DailyChallenge> saveVerifiedCompletion({
+    required String dateKey,
+    required int userMoves,
+    required String solvedBoardString,
+    required List<Move> moveHistory,
+  }) async {
+    saveCompletionCalls++;
+    challenge = challenge.copyWith(
+      isCompleted: true,
+      userMoves: userMoves,
+      solvedBoardString: solvedBoardString,
+      bestMoveHistory: moveHistory,
+    );
+    return challenge;
+  }
+
+  @override
+  Future<DailyChallenge> submitVerifiedScore({
+    required String playerName,
+    required String challengeDate,
+    required List<Move> moveHistory,
+  }) async {
+    submitCalls++;
+    lastSubmittedName = playerName;
+    challenge = challenge.copyWith(
+      isCompleted: true,
+      scoreSubmitted: true,
+      submittedMoves: moveHistory.length,
+      submittedPlayerName: playerName,
+    );
+    return challenge;
+  }
+
+  @override
   Future<DailyChallenge?> markScoreSubmitted(String dateKey) async {
     markSubmittedCalls++;
     challenge = challenge.copyWith(
@@ -52,34 +87,6 @@ class _FakeDailyChallengeRepository implements DailyChallengeRepository {
       scoreSubmitted: true,
     );
     return challenge;
-  }
-}
-
-class _FakeLeaderboardRepository implements LeaderboardRepository {
-  int submitCalls = 0;
-  String? lastSubmittedName;
-
-  @override
-  Future<List<LeaderboardEntry>> getLeaderboard(String challengeDate) async =>
-      const [];
-
-  @override
-  Future<LeaderboardPage> getLeaderboardPage(
-    String challengeDate, {
-    int limit = LeaderboardRepository.defaultPageSize,
-    int offset = 0,
-    bool includeMyRank = true,
-  }) async =>
-      const LeaderboardPage(entries: []);
-
-  @override
-  Future<void> submitScore({
-    required String playerName,
-    required String challengeDate,
-    required int movesCount,
-  }) async {
-    submitCalls++;
-    lastSubmittedName = playerName;
   }
 }
 
@@ -119,15 +126,6 @@ class _RecordingHttpClientAdapter implements HttpClientAdapter {
     if (path.endsWith('/rest/v1/rpc/submit_daily_score')) {
       return ResponseBody.fromString(
         jsonEncode({'id': 'score-1'}),
-        200,
-        headers: {
-          Headers.contentTypeHeader: [Headers.jsonContentType],
-        },
-      );
-    }
-    if (path.endsWith('/rest/v1/device_profiles')) {
-      return ResponseBody.fromString(
-        jsonEncode([]),
         200,
         headers: {
           Headers.contentTypeHeader: [Headers.jsonContentType],
@@ -217,7 +215,7 @@ void main() {
       await cubit2.close();
     });
 
-    test('DailyCubit blocks un-won submission, restores completed status, and blocks duplicate submit on Replay', () async {
+    test('DailyCubit blocks un-won submission, restores completed status, and blocks reset/duplicate submit after win', () async {
       final dailyRepo = _FakeDailyChallengeRepository(
         const DailyChallenge(
           dateKey: '2026-11-16',
@@ -230,11 +228,10 @@ void main() {
           optimalMoves: 2,
         ),
       );
-      final leaderboardRepo = _FakeLeaderboardRepository();
 
       final cubit = DailyCubit(
         dailyRepository: dailyRepo,
-        submitScoreUseCase: SubmitScore(leaderboardRepo),
+        submitScoreUseCase: SubmitScore(dailyRepo),
         audioService: AudioService(enablePlatformAudio: false),
         initialDateKey: '2026-11-16',
         nowProvider: () => DateTime.utc(2026, 11, 16, 12),
@@ -243,7 +240,7 @@ void main() {
 
       // Cannot submit before winning
       expect(await cubit.submitPlayerScore('PlayerOne'), isFalse);
-      expect(leaderboardRepo.submitCalls, 0);
+      expect(dailyRepo.submitCalls, 0);
 
       // Solve concurrently (also tests DailyCubit drag serialization)
       await Future.wait([
@@ -255,21 +252,20 @@ void main() {
 
       // Submit succeeds once
       expect(await cubit.submitPlayerScore('PlayerOne'), isTrue);
-      expect(leaderboardRepo.submitCalls, 1);
+      expect(dailyRepo.submitCalls, 1);
+      expect(dailyRepo.lastSubmittedName, 'PlayerOne');
       expect(cubit.state.scoreSubmitted, isTrue);
 
       // Duplicate submit is blocked
       expect(await cubit.submitPlayerScore('PlayerOne'), isFalse);
-      expect(leaderboardRepo.submitCalls, 1);
+      expect(dailyRepo.submitCalls, 1);
 
-      // Replay keeps scoreSubmitted == true and blocks re-submission
+      // Reset after win is disallowed; completed & submitted state remains locked
       cubit.reset();
-      expect(cubit.state.isWon, isFalse);
+      expect(cubit.state.isWon, isTrue);
       expect(cubit.state.scoreSubmitted, isTrue);
-      await cubit.onVehicleDragEnd('B', draggedRow: 3.0, draggedCol: 3.0);
-      await cubit.onVehicleDragEnd('A', draggedRow: 2.0, draggedCol: 4.0);
       expect(await cubit.submitPlayerScore('PlayerOne'), isFalse);
-      expect(leaderboardRepo.submitCalls, 1);
+      expect(dailyRepo.submitCalls, 1);
 
       // Re-opening Daily screen restores completed & submitted state
       await cubit.loadDailyChallenge();

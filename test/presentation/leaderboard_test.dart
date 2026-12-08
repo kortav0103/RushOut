@@ -50,13 +50,6 @@ class _ConfigurableLeaderboardRepository implements LeaderboardRepository {
     final entries = await getLeaderboard(challengeDate);
     return LeaderboardPage(entries: entries);
   }
-
-  @override
-  Future<void> submitScore({
-    required String playerName,
-    required String challengeDate,
-    required int movesCount,
-  }) async {}
 }
 
 class _InMemoryTokenStore implements SecureTokenStore {

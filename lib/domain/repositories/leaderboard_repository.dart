@@ -45,11 +45,4 @@ abstract class LeaderboardRepository {
     int offset = 0,
     bool includeMyRank = true,
   });
-
-  /// Submits a player's score for [challengeDate] to Supabase.
-  Future<void> submitScore({
-    required String playerName,
-    required String challengeDate,
-    required int movesCount,
-  });
 }

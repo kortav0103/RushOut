@@ -6,7 +6,7 @@ import 'package:rush_out/domain/entities/level.dart';
 /// Standalone CLI script to parse `assets/levels/rush1000.txt`,
 /// filter out lines containing `'x'` (fixed walls), run
 /// `LevelOrderingPipeline.orderLevels` once at build time, and write
-/// 4,050 pre-ordered campaign levels to `assets/levels/campaign_ordered.txt`
+/// 3,379 pre-ordered campaign levels to `assets/levels/campaign_ordered.txt`
 /// using format: `<id> <difficulty> <optimal_moves> <36_char_board> <cluster_size>`.
 void main(List<String> args) {
   final inputPath = args.isNotEmpty ? args[0] : 'assets/levels/rush1000.txt';

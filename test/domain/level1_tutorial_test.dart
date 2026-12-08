@@ -308,6 +308,11 @@ void main() {
         final remoteDs = SupabaseRemoteDataSource();
         final netInfo = _FakeNetworkInfo();
         final tutorialService = TutorialService();
+        final dailyRepo = DailyChallengeRepositoryImpl(
+          remoteDataSource: remoteDs,
+          localDataSource: localDb,
+          networkInfo: netInfo,
+        );
 
         await tester.pumpWidget(
           MaterialApp(
@@ -316,17 +321,8 @@ void main() {
               tutorialService: tutorialService,
               getLevelsUseCase: GetLevels(levelRepo),
               saveProgressUseCase: SaveProgress(levelRepo),
-              dailyRepository: DailyChallengeRepositoryImpl(
-                remoteDataSource: remoteDs,
-                localDataSource: localDb,
-                networkInfo: netInfo,
-              ),
-              submitScoreUseCase: SubmitScore(
-                LeaderboardRepositoryImpl(
-                  remoteDataSource: remoteDs,
-                  networkInfo: netInfo,
-                ),
-              ),
+              dailyRepository: dailyRepo,
+              submitScoreUseCase: SubmitScore(dailyRepo),
               getLeaderboardUseCase: GetLeaderboard(
                 LeaderboardRepositoryImpl(
                   remoteDataSource: remoteDs,

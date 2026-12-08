@@ -133,9 +133,10 @@ void main() {
       }
     });
 
-    test('persists app_wallet hint quota across disk instances and serializes concurrent updates', () async {
+    test('migrates legacy v5 database to v6 by dropping unused app_wallet table while preserving progress', () async {
       sqfliteFfiInit();
-      final tempDir = await Directory.systemTemp.createTemp('rush_out_wallet_test_');
+      final tempDir = await Directory.systemTemp.createTemp('rush_out_v6_mig_test_');
+      final dbPath = '${tempDir.path}${Platform.pathSeparator}rush_out.db';
 
       Future<Database> openFfiDb(
         String path, {
@@ -154,40 +155,84 @@ void main() {
       }
 
       try {
-        final ds1 = LocalDatabaseDataSource(
+        // Seed a legacy v5 database containing app_wallet and a level_progress row
+        final legacyDb = await databaseFactoryFfi.openDatabase(
+          dbPath,
+          options: OpenDatabaseOptions(
+            version: 5,
+            onCreate: (db, version) async {
+              await db.execute('''
+                CREATE TABLE level_progress (
+                  level_id INTEGER PRIMARY KEY,
+                  difficulty TEXT,
+                  best_moves INTEGER,
+                  stars INTEGER,
+                  is_unlocked INTEGER,
+                  is_skipped INTEGER NOT NULL DEFAULT 0,
+                  updated_at TEXT
+                )
+              ''');
+              await db.execute('''
+                CREATE TABLE daily_cache (
+                  date_key TEXT PRIMARY KEY,
+                  board_string TEXT NOT NULL,
+                  optimal_moves INTEGER NOT NULL,
+                  is_completed INTEGER NOT NULL DEFAULT 0,
+                  user_moves INTEGER,
+                  solved_board_string TEXT,
+                  best_move_history TEXT,
+                  score_submitted INTEGER NOT NULL DEFAULT 0,
+                  submitted_moves INTEGER,
+                  submitted_player_name TEXT
+                )
+              ''');
+              await db.execute('''
+                CREATE TABLE app_wallet (
+                  wallet_key TEXT PRIMARY KEY,
+                  int_value INTEGER NOT NULL
+                )
+              ''');
+              await db.execute('''
+                CREATE TABLE in_progress_levels (
+                  level_id INTEGER PRIMARY KEY,
+                  board_string TEXT NOT NULL,
+                  move_count INTEGER NOT NULL,
+                  move_history TEXT NOT NULL,
+                  updated_at TEXT
+                )
+              ''');
+              await db.insert('app_wallet', {
+                'wallet_key': 'remaining_hints',
+                'int_value': 5,
+              });
+              await db.insert('level_progress', {
+                'level_id': 3,
+                'difficulty': 'easy',
+                'best_moves': 7,
+                'stars': 3,
+                'is_unlocked': 1,
+                'is_skipped': 0,
+              });
+            },
+          ),
+        );
+        await legacyDb.close();
+
+        // Open with v6 LocalDatabaseDataSource -> triggers onUpgrade
+        final ds = LocalDatabaseDataSource(
           getDatabasesPathFn: () async => tempDir.path,
           openDatabaseFn: openFfiDb,
         );
+        final progress = await ds.getLevelProgress(3);
+        expect(progress, isNotNull);
+        expect(progress!['stars'], 3);
 
-        final results = await Future.wait([
-          ds1.adjustWalletValue(
-            LocalDatabaseDataSource.hintBalanceKey,
-            defaultValue: 3,
-            delta: -1,
-          ),
-          ds1.adjustWalletValue(
-            LocalDatabaseDataSource.hintBalanceKey,
-            defaultValue: 3,
-            delta: -1,
-          ),
-          ds1.adjustWalletValue(
-            LocalDatabaseDataSource.hintBalanceKey,
-            defaultValue: 3,
-            delta: 1,
-          ),
-        ]);
-        expect(results, [2, 1, 2]);
-        await ds1.close();
-
-        final ds2 = LocalDatabaseDataSource(
-          getDatabasesPathFn: () async => tempDir.path,
-          openDatabaseFn: openFfiDb,
+        final db = await ds.database;
+        final walletTables = await db.rawQuery(
+          "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'app_wallet'",
         );
-        expect(
-          await ds2.getWalletValue(LocalDatabaseDataSource.hintBalanceKey),
-          2,
-        );
-        await ds2.close();
+        expect(walletTables, isEmpty);
+        await ds.close();
       } finally {
         if (await tempDir.exists()) {
           await tempDir.delete(recursive: true);

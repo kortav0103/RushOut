@@ -30,7 +30,6 @@ flutter:
   uses-material-design: true
   assets:
     - assets/levels/campaign_ordered.txt
-    - assets/levels/rush1000.txt
     - assets/images/vehicles/
     - assets/audio/
     - assets/audio/sfx/

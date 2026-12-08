@@ -151,6 +151,34 @@ class GameState extends Equatable {
     return 'Drag the glowing vehicle into the highlighted slot.';
   }
 
+  String? get activeHintInstruction {
+    final move = activeHint;
+    if (isTutorialMode || move == null) return null;
+    final dCol = move.toCol - move.fromCol;
+    final dRow = move.toRow - move.fromRow;
+    if (move.vehicleId == AppConstants.targetVehicleId && dCol > 0) {
+      if (move.toCol == AppConstants.targetWinCol) {
+        return 'Hint: Slide the pink car straight out to the exit!';
+      }
+      return 'Hint: Slide the pink car right $dCol ${dCol == 1 ? 'cell' : 'cells'} toward the exit.';
+    }
+    if (dCol > 0) {
+      return 'Hint: Slide the glowing vehicle right $dCol ${dCol == 1 ? 'cell' : 'cells'}.';
+    }
+    if (dCol < 0) {
+      final steps = -dCol;
+      return 'Hint: Slide the glowing vehicle left $steps ${steps == 1 ? 'cell' : 'cells'}.';
+    }
+    if (dRow > 0) {
+      return 'Hint: Slide the glowing vehicle down $dRow ${dRow == 1 ? 'cell' : 'cells'}.';
+    }
+    if (dRow < 0) {
+      final steps = -dRow;
+      return 'Hint: Slide the glowing vehicle up $steps ${steps == 1 ? 'cell' : 'cells'}.';
+    }
+    return 'Hint: Slide the glowing vehicle along the arrow.';
+  }
+
   Set<String>? get unlockedVehicleIds {
     if (!isTutorialMode) return null;
     final move = currentTutorialMove;

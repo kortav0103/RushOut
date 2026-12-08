@@ -1,9 +1,8 @@
-import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import '../../core/network/network_info.dart';
 import '../../core/services/audio_service.dart';
 import '../../domain/repositories/daily_challenge_repository.dart';
-import '../../domain/repositories/level_repository.dart';
 import '../../domain/usecases/get_leaderboard.dart';
 import '../../domain/usecases/submit_score.dart';
 import '../bloc/daily_cubit.dart';
@@ -22,7 +21,7 @@ class DailyScreen extends StatefulWidget {
   final SubmitScore submitScoreUseCase;
   final GetLeaderboard? getLeaderboardUseCase;
   final AudioService audioService;
-  final LevelRepository? levelRepository;
+  final NetworkInfo? networkInfo;
   final ProfileCubit? profileCubit;
   final String? defaultPlayerName;
   final String? initialDateKey;
@@ -33,7 +32,7 @@ class DailyScreen extends StatefulWidget {
     required this.submitScoreUseCase,
     this.getLeaderboardUseCase,
     required this.audioService,
-    this.levelRepository,
+    this.networkInfo,
     this.profileCubit,
     this.defaultPlayerName,
     this.initialDateKey,
@@ -51,14 +50,15 @@ class _DailyScreenState extends State<DailyScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    final connectivityProvider = widget.networkInfo;
     _dailyCubit = DailyCubit(
       dailyRepository: widget.dailyRepository,
       submitScoreUseCase: widget.submitScoreUseCase,
       audioService: widget.audioService,
       initialDateKey: widget.initialDateKey,
-      connectivityStream: Connectivity().onConnectivityChanged.map(
-            (results) => results.any((r) => r != ConnectivityResult.none),
-          ),
+      connectivityStream: connectivityProvider is ConnectivityStreamProvider
+          ? connectivityProvider.onConnectivityChanged
+          : null,
     )..loadDailyChallenge();
   }
 

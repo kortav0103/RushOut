@@ -235,7 +235,7 @@ void main() {
     );
 
     test(
-      'parsePreOrderedCampaignLevels falls back to parseCampaignLevels when fewer than 4050 lines',
+      'parsePreOrderedCampaignLevels falls back to parseCampaignLevels when fewer than 3379 lines',
       () {
         const mockRawContent = '''
 06 $validBoardString 25

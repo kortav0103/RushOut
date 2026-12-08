@@ -691,7 +691,7 @@ class _GameScreenState extends State<GameScreen> {
                               ),
                             ),
                           ),
-                        ] else if (state.activeHint != null) ...[
+                        ] else if (state.activeHintInstruction != null) ...[
                           const SizedBox(height: 8),
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -707,8 +707,8 @@ class _GameScreenState extends State<GameScreen> {
                               ),
                             ),
                             child: Text(
-                              'Hint: Slide vehicle "${state.activeHint!.vehicleId}" '
-                              'to (${state.activeHint!.toRow + 1}, ${state.activeHint!.toCol + 1})',
+                              state.activeHintInstruction!,
+                              textAlign: TextAlign.center,
                               style: DaylightTypography.rounded(
                                 color: DaylightColors.frontierAmberLip,
                                 fontSize: 13,
@@ -789,7 +789,8 @@ class _GameScreenState extends State<GameScreen> {
                             canUndo: state.canUndo,
                             canReset: state.canReset,
                             hintEnabled: !state.isTutorialMode,
-                            hasActiveHint: state.activeHint != null,
+                            hasActiveHint:
+                                !state.isTutorialMode && state.activeHint != null,
                             isComputingHint: state.isComputingHint,
                             remainingHints: state.remainingHints,
                             onUndo: _gameCubit.undo,

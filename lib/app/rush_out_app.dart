@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
+import '../core/network/network_info.dart';
 import '../core/services/audio_service.dart';
 import '../core/services/player_identity_service.dart';
 import '../core/services/tutorial_service.dart';
 import '../domain/repositories/daily_challenge_repository.dart';
-import '../domain/repositories/level_repository.dart';
 import '../domain/usecases/get_leaderboard.dart';
 import '../domain/usecases/get_levels.dart';
 import '../domain/usecases/save_progress.dart';
@@ -16,9 +16,9 @@ import 'app_dependencies.dart';
 class RushOutApp extends StatefulWidget {
   final AudioService audioService;
   final TutorialService? tutorialService;
+  final NetworkInfo? networkInfo;
   final PlayerIdentityService? playerIdentityService;
   final ProfileCubit? profileCubit;
-  final LevelRepository? levelRepository;
   final GetLevels getLevelsUseCase;
   final SaveProgress saveProgressUseCase;
   final DailyChallengeRepository dailyRepository;
@@ -30,9 +30,9 @@ class RushOutApp extends StatefulWidget {
     super.key,
     required this.audioService,
     this.tutorialService,
+    this.networkInfo,
     this.playerIdentityService,
     this.profileCubit,
-    this.levelRepository,
     required this.getLevelsUseCase,
     required this.saveProgressUseCase,
     required this.dailyRepository,
@@ -46,9 +46,9 @@ class RushOutApp extends StatefulWidget {
       key: key,
       audioService: deps.audioService,
       tutorialService: deps.tutorialService,
+      networkInfo: deps.networkInfo,
       playerIdentityService: deps.playerIdentityService,
       profileCubit: deps.profileCubit,
-      levelRepository: deps.levelRepository,
       getLevelsUseCase: deps.getLevelsUseCase,
       saveProgressUseCase: deps.saveProgressUseCase,
       dailyRepository: deps.dailyRepository,
@@ -96,9 +96,8 @@ class _RushOutAppState extends State<RushOutApp> {
       home: HomeScreen(
         audioService: widget.audioService,
         tutorialService: widget.tutorialService ?? TutorialService(),
+        networkInfo: widget.networkInfo,
         profileCubit: widget.profileCubit,
-        levelRepository:
-            widget.levelRepository ?? widget.saveProgressUseCase.repository,
         getLevelsUseCase: widget.getLevelsUseCase,
         saveProgressUseCase: widget.saveProgressUseCase,
         dailyRepository: widget.dailyRepository,

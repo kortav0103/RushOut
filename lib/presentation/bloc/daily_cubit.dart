@@ -654,27 +654,11 @@ class DailyCubit extends Cubit<DailyState> {
     );
 
     try {
-      DailyChallenge? updatedChallenge = state.challenge;
-      final repo = dailyRepository;
-      if (repo is VerifiedDailyChallengeRepository) {
-        updatedChallenge = await repo.submitVerifiedScore(
-          playerName: trimmedName,
-          challengeDate: state.dateKey,
-          moveHistory: bestMoveHistory,
-        );
-      } else {
-        await submitScoreUseCase(
-          playerName: trimmedName,
-          challengeDate: state.dateKey,
-          movesCount: bestMoveCount,
-          moveHistory: bestMoveHistory,
-        );
-        try {
-          updatedChallenge =
-              await dailyRepository.markScoreSubmitted(state.dateKey) ??
-                  updatedChallenge;
-        } catch (_) {}
-      }
+      final updatedChallenge = await submitScoreUseCase(
+        playerName: trimmedName,
+        challengeDate: state.dateKey,
+        moveHistory: bestMoveHistory,
+      );
 
       if (isClosed) return false;
       emit(
@@ -684,7 +668,7 @@ class DailyCubit extends Cubit<DailyState> {
           scoreSubmitted: true,
           submittedMoves: bestMoveCount,
           submittedPlayerName: trimmedName,
-          bestMoves: updatedChallenge?.userMoves ?? bestMoveCount,
+          bestMoves: updatedChallenge.userMoves ?? bestMoveCount,
           clearSubmitError: true,
         ),
       );

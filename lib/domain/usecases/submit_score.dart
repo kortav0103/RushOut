@@ -1,23 +1,26 @@
+import '../../core/error/exceptions.dart';
+import '../entities/leaderboard_entry.dart';
 import '../entities/move.dart';
 import '../repositories/daily_challenge_repository.dart';
-import '../repositories/leaderboard_repository.dart';
 
 class SubmitScore {
-  final LeaderboardRepository repository;
-  final DailyChallengeRepository? dailyRepository;
+  final DailyChallengeRepository dailyRepository;
 
-  const SubmitScore(this.repository, {this.dailyRepository});
+  const SubmitScore(this.dailyRepository);
 
-  Future<void> call({
+  Future<DailyChallenge> call({
     required String playerName,
     required String challengeDate,
-    required int movesCount,
-    List<Move>? moveHistory,
+    required List<Move> moveHistory,
   }) {
+    if (moveHistory.isEmpty) {
+      throw const ServerException(
+        'Verified move history is required to submit a Daily Challenge score.',
+      );
+    }
+
     final daily = dailyRepository;
-    if (daily is VerifiedDailyChallengeRepository &&
-        moveHistory != null &&
-        moveHistory.isNotEmpty) {
+    if (daily is VerifiedDailyChallengeRepository) {
       return daily.submitVerifiedScore(
         playerName: playerName,
         challengeDate: challengeDate,
@@ -25,10 +28,8 @@ class SubmitScore {
       );
     }
 
-    return repository.submitScore(
-      playerName: playerName,
-      challengeDate: challengeDate,
-      movesCount: movesCount,
+    throw const ServerException(
+      'Score submission requires a verified Daily Challenge repository.',
     );
   }
 }

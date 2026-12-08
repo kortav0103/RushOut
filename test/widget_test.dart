@@ -45,10 +45,11 @@ void main() {
     await tester.pumpWidget(
       RushOutApp(
         audioService: audioService,
+        networkInfo: networkInfo,
         getLevelsUseCase: GetLevels(levelRepository),
         saveProgressUseCase: SaveProgress(levelRepository),
         dailyRepository: dailyRepository,
-        submitScoreUseCase: SubmitScore(leaderboardRepository),
+        submitScoreUseCase: SubmitScore(dailyRepository),
         getLeaderboardUseCase: GetLeaderboard(leaderboardRepository),
       ),
     );

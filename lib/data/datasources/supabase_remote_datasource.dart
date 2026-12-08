@@ -209,7 +209,7 @@ class SupabaseRemoteDataSource {
   void _ensureConfigured() {
     if (!isConfigured) {
       throw const ServerException(
-        'Supabase is not configured. Please provide SUPABASE_URL and SUPABASE_ANON_KEY via --dart-define or .env.',
+        'Supabase is not configured. Please provide SUPABASE_URL and SUPABASE_ANON_KEY via --dart-define-from-file=.env or --dart-define.',
       );
     }
   }
@@ -815,24 +815,6 @@ class SupabaseRemoteDataSource {
     }
   }
 
-  /// Legacy entrypoint retained for repository compatibility; enforces verified
-  /// [moveHistory] and refuses unverified score-only submissions.
-  Future<void> submitScore(
-    ScoreModel score, {
-    List<Move>? moveHistory,
-  }) async {
-    if (moveHistory == null || moveHistory.isEmpty) {
-      throw const ServerException(
-        'Verified move history is required to submit a Daily Challenge score.',
-      );
-    }
-    return submitVerifiedScore(
-      playerName: score.playerName,
-      challengeDate: score.challengeDate,
-      moveHistory: moveHistory,
-    );
-  }
-
   /// GET /rest/v1/player_profiles?user_id=eq.{auth.uid()}
   Future<Map<String, dynamic>?> fetchPlayerProfile() async {
     _ensureConfigured();
@@ -895,7 +877,7 @@ class SupabaseRemoteDataSource {
   }
 
   /// Paginated fetch of all cloud level progress rows for the authenticated
-  /// recoverable user (handles 4,050+ levels past PostgREST's 1,000-row cap).
+  /// recoverable user (handles 3,379+ levels past PostgREST's 1,000-row cap).
   Future<List<Map<String, dynamic>>> fetchCloudLevelProgress({
     int pageSize = defaultProgressPageSize,
   }) async {
@@ -941,7 +923,7 @@ class SupabaseRemoteDataSource {
   }
 
   /// Chunked upsert of level progress rows (200–500 rows per request) so
-  /// syncing 4,050 levels does not hit payload or timeout limits.
+  /// syncing 3,379 levels does not hit payload or timeout limits.
   Future<void> upsertCloudLevelProgressBatch(
     List<Map<String, dynamic>> rows, {
     int chunkSize = defaultSyncBatchSize,
@@ -978,35 +960,6 @@ class SupabaseRemoteDataSource {
     } on DioException catch (e) {
       throw ServerException(
         _formatDioError(e, 'Failed to sync level progress'),
-      );
-    }
-  }
-
-  /// Legacy helper retained strictly for pre-Wave-5 test compatibility.
-  @Deprecated('Use fetchPlayerProfile for recoverable cloud accounts.')
-  Future<Map<String, dynamic>?> fetchDeviceProfile(String deviceId) async {
-    _ensureConfigured();
-    try {
-      return await _runAuthenticated((session) async {
-        final response = await _dio.get<dynamic>(
-          '$_baseUrl/rest/v1/device_profiles',
-          queryParameters: {
-            'user_id': 'eq.${session.userId}',
-            'select': '*',
-          },
-          options: Options(headers: _authHeaders(session.accessToken)),
-        );
-        final data = response.data;
-        if (data is List &&
-            data.isNotEmpty &&
-            data.first is Map<String, dynamic>) {
-          return Map<String, dynamic>.from(data.first as Map<String, dynamic>);
-        }
-        return null;
-      });
-    } on DioException catch (e) {
-      throw ServerException(
-        _formatDioError(e, 'Failed to fetch player profile'),
       );
     }
   }

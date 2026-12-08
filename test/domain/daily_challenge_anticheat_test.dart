@@ -221,13 +221,6 @@ class _StubLeaderboardRepo implements LeaderboardRepository {
     bool includeMyRank = true,
   }) async =>
       const LeaderboardPage(entries: []);
-
-  @override
-  Future<void> submitScore({
-    required String playerName,
-    required String challengeDate,
-    required int movesCount,
-  }) async {}
 }
 
 class _FakeWidgetRemoteDataSource extends SupabaseRemoteDataSource {
@@ -319,7 +312,7 @@ void main() {
       );
     });
 
-    test('supabase/schema.sql removes fake leaderboard rows, uses verified p_moves RPC, and all 36 daily_puzzle_pool boards solve at exact optimal_moves', () {
+    test('supabase/schema.sql removes fake leaderboard rows, uses verified p_moves RPC, validates all daily_puzzle_pool boards, and verifies BFS optimal_moves across a stratified sample', () {
       final schemaText = File('supabase/schema.sql').readAsStringSync();
 
       // Zero fake leaderboard entries
@@ -340,9 +333,32 @@ void main() {
       final matches = tupleRegex.allMatches(schemaText).toList();
       expect(matches.length, greaterThanOrEqualTo(36));
 
+      // Validate syntax & geometry for EVERY board in the pool
+      final parsedBoards = <(String, int)>[];
       for (final m in matches) {
         final boardStr = m.group(1)!;
         final expectedOptimal = int.parse(m.group(2)!);
+        expect(expectedOptimal, greaterThan(0));
+        final board = LevelParser.parseToBoardState(
+          boardStr,
+          optimalMoves: expectedOptimal,
+        );
+        expect(board.targetVehicle, isNotNull);
+        parsedBoards.add((boardStr, expectedOptimal));
+      }
+
+      // Run exact BFS verification across a deterministic stratified sample
+      // (keeps CI fast while covering start, middle, and tail of the pool)
+      const sampleCount = 20;
+      final stride = (parsedBoards.length / sampleCount).floor().clamp(1, parsedBoards.length);
+      final sampleIndices = <int>{
+        0,
+        parsedBoards.length - 1,
+        for (int i = 0; i < parsedBoards.length; i += stride) i,
+      }.take(sampleCount);
+
+      for (final idx in sampleIndices) {
+        final (boardStr, expectedOptimal) = parsedBoards[idx];
         final board = LevelParser.parseToBoardState(
           boardStr,
           optimalMoves: expectedOptimal,
@@ -351,13 +367,13 @@ void main() {
         expect(
           solution,
           isNotNull,
-          reason: 'Pool board $boardStr must be solvable',
+          reason: 'Pool board #$idx ($boardStr) must be solvable',
         );
         expect(
           solution!.length,
           expectedOptimal,
           reason:
-              'Pool board $boardStr optimal_moves ($expectedOptimal) must match BFS shortest path (${solution.length})',
+              'Pool board #$idx ($boardStr) optimal_moves ($expectedOptimal) must match BFS shortest path (${solution.length})',
         );
       }
     });
@@ -574,10 +590,6 @@ void main() {
         localDataSource: localDb,
         networkInfo: _MutableNetworkInfo(online: true),
       );
-      final leaderboardRepo = LeaderboardRepositoryImpl(
-        remoteDataSource: remote,
-        networkInfo: _MutableNetworkInfo(online: true),
-      );
       final audio = AudioService(enablePlatformAudio: false);
 
       final fixedNow = DateTime.utc(2026, 11, 16, 12);
@@ -585,7 +597,7 @@ void main() {
       // 1. Play and win in optimal 2 moves
       final cubit1 = DailyCubit(
         dailyRepository: dailyRepo,
-        submitScoreUseCase: SubmitScore(leaderboardRepo),
+        submitScoreUseCase: SubmitScore(dailyRepo),
         audioService: audio,
         initialDateKey: todayKey,
         nowProvider: () => fixedNow,
@@ -602,7 +614,7 @@ void main() {
       // 2. Reopen DailyCubit -> must restore SOLVED board (B at row 3, A at col 4)
       final cubit2 = DailyCubit(
         dailyRepository: dailyRepo,
-        submitScoreUseCase: SubmitScore(leaderboardRepo),
+        submitScoreUseCase: SubmitScore(dailyRepo),
         audioService: audio,
         initialDateKey: todayKey,
         nowProvider: () => fixedNow,
@@ -659,15 +671,11 @@ void main() {
         localDataSource: localDb,
         networkInfo: _MutableNetworkInfo(online: true),
       );
-      final leaderboardRepo = LeaderboardRepositoryImpl(
-        remoteDataSource: remote,
-        networkInfo: _MutableNetworkInfo(online: true),
-      );
 
       DateTime currentUtc = DateTime.utc(2026, 11, 16, 23, 59);
       final cubit = DailyCubit(
         dailyRepository: dailyRepo,
-        submitScoreUseCase: SubmitScore(leaderboardRepo),
+        submitScoreUseCase: SubmitScore(dailyRepo),
         audioService: AudioService(enablePlatformAudio: false),
         nowProvider: () => currentUtc,
       );
@@ -722,10 +730,6 @@ void main() {
         localDataSource: localDb,
         networkInfo: net,
       );
-      final leaderboardRepo = LeaderboardRepositoryImpl(
-        remoteDataSource: remote,
-        networkInfo: net,
-      );
       final audio = AudioService(enablePlatformAudio: false);
 
       var nowUtc = DateTime.utc(2026, 11, 16, 23, 59, 50);
@@ -733,7 +737,7 @@ void main() {
 
       final cubit = DailyCubit(
         dailyRepository: dailyRepo,
-        submitScoreUseCase: SubmitScore(leaderboardRepo),
+        submitScoreUseCase: SubmitScore(dailyRepo),
         audioService: audio,
         nowProvider: () => nowUtc,
         connectivityStream: connectivityController.stream,
@@ -818,7 +822,7 @@ void main() {
         MaterialApp(
           home: DailyScreen(
             dailyRepository: dailyRepo,
-            submitScoreUseCase: SubmitScore(_StubLeaderboardRepo()),
+            submitScoreUseCase: SubmitScore(dailyRepo),
             getLeaderboardUseCase: GetLeaderboard(_StubLeaderboardRepo()),
             audioService: AudioService(enablePlatformAudio: false),
             initialDateKey: todayKey,
@@ -882,7 +886,7 @@ void main() {
         MaterialApp(
           home: DailyScreen(
             dailyRepository: dailyRepo,
-            submitScoreUseCase: SubmitScore(_StubLeaderboardRepo()),
+            submitScoreUseCase: SubmitScore(dailyRepo),
             getLeaderboardUseCase: GetLeaderboard(_StubLeaderboardRepo()),
             audioService: AudioService(enablePlatformAudio: false),
             initialDateKey: todayKey,
@@ -955,11 +959,10 @@ void main() {
           home: HomeScreen(
             audioService: AudioService(enablePlatformAudio: false),
             profileCubit: profileCubit,
-            levelRepository: levelRepo,
             getLevelsUseCase: GetLevels(levelRepo),
             saveProgressUseCase: SaveProgress(levelRepo),
             dailyRepository: dailyRepo,
-            submitScoreUseCase: SubmitScore(leaderboardRepo),
+            submitScoreUseCase: SubmitScore(dailyRepo),
             getLeaderboardUseCase: GetLeaderboard(leaderboardRepo),
           ),
         ),

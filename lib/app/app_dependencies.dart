@@ -24,6 +24,7 @@ import '../presentation/bloc/profile_cubit.dart';
 class AppDependencies {
   final AudioService audioService;
   final TutorialService tutorialService;
+  final NetworkInfo networkInfo;
   final PlayerIdentityService playerIdentityService;
   final ProfileCubit profileCubit;
   final LevelRepository levelRepository;
@@ -36,6 +37,7 @@ class AppDependencies {
   const AppDependencies({
     required this.audioService,
     required this.tutorialService,
+    required this.networkInfo,
     required this.playerIdentityService,
     required this.profileCubit,
     required this.levelRepository,
@@ -118,13 +120,14 @@ class AppDependencies {
       return AppDependencies(
         audioService: resolvedAudioService,
         tutorialService: tutorialService,
+        networkInfo: networkInfo,
         playerIdentityService: resolvedIdentityService,
         profileCubit: profileCubit,
         levelRepository: levelRepository,
         getLevelsUseCase: GetLevels(levelRepository),
         saveProgressUseCase: SaveProgress(levelRepository),
         dailyRepository: dailyRepository,
-        submitScoreUseCase: SubmitScore(leaderboardRepository),
+        submitScoreUseCase: SubmitScore(dailyRepository),
         getLeaderboardUseCase: GetLeaderboard(leaderboardRepository),
       );
     } catch (_) {

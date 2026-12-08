@@ -271,7 +271,7 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
                               ? EmptyStateView(
                                   title: 'No Campaign Levels Found',
                                   message:
-                                      'Could not find any valid levels in assets/levels/rush1000.txt.',
+                                      'Could not find any valid levels in assets/levels/campaign_ordered.txt.',
                                   actionLabel: 'Reload',
                                   onAction: () => _cubit.loadLevels(),
                                 )
@@ -323,7 +323,7 @@ class _LevelSelectScreenState extends State<LevelSelectScreen> {
                   ),
                 ),
 
-                // 2. Continuous 5-Column Linear Grid (#1 to #4050)
+                // 2. Continuous 5-Column Linear Grid (#1 to #3379)
                 SliverPadding(
                   padding: const EdgeInsets.fromLTRB(
                     _horizontalPadding,

@@ -4,7 +4,11 @@ abstract class NetworkInfo {
   Future<bool> get isConnected;
 }
 
-class NetworkInfoImpl implements NetworkInfo {
+abstract class ConnectivityStreamProvider implements NetworkInfo {
+  Stream<bool> get onConnectivityChanged;
+}
+
+class NetworkInfoImpl implements ConnectivityStreamProvider {
   final Connectivity connectivity;
 
   const NetworkInfoImpl(this.connectivity);
@@ -18,4 +22,8 @@ class NetworkInfoImpl implements NetworkInfo {
       return false;
     }
   }
+
+  @override
+  Stream<bool> get onConnectivityChanged => connectivity.onConnectivityChanged
+      .map((results) => results.any((r) => r != ConnectivityResult.none));
 }

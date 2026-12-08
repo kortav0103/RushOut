@@ -12,10 +12,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeConnectivity extends Fake implements Connectivity {
   List<ConnectivityResult> results;
-  _FakeConnectivity(this.results);
+  final Stream<List<ConnectivityResult>>? stream;
+  _FakeConnectivity(this.results, {this.stream});
 
   @override
   Future<List<ConnectivityResult>> checkConnectivity() async => results;
+
+  @override
+  Stream<List<ConnectivityResult>> get onConnectivityChanged =>
+      stream ?? Stream<List<ConnectivityResult>>.value(results);
 }
 
 class _FakeAudioPlayer extends Fake implements AudioPlayer {
@@ -174,6 +179,20 @@ void main() {
 
       final empty = NetworkInfoImpl(_FakeConnectivity(const []));
       expect(await empty.isConnected, isFalse);
+
+      final streamController =
+          StreamController<List<ConnectivityResult>>.broadcast();
+      final streamed = NetworkInfoImpl(
+        _FakeConnectivity(const [], stream: streamController.stream),
+      );
+      final events = <bool>[];
+      final sub = streamed.onConnectivityChanged.listen(events.add);
+      streamController.add([ConnectivityResult.none]);
+      streamController.add([ConnectivityResult.wifi]);
+      await Future<void>.delayed(Duration.zero);
+      expect(events, [false, true]);
+      await sub.cancel();
+      await streamController.close();
     });
 
     test('ErrorReportingService scrubs bare UUIDs and Supabase apikey headers/params', () {
