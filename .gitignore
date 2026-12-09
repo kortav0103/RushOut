@@ -60,3 +60,4 @@ supabase/.temp/
 repomix-output.*
 
 GEMINI.md
+./report_spec_doc
