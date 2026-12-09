@@ -84,6 +84,7 @@ class _VehicleWidgetState extends State<VehicleWidget>
   double _maxOffsetPx = 0.0;
   bool _hitMinBoundary = false;
   bool _hitMaxBoundary = false;
+  int _dragGeneration = 0;
 
   @override
   void initState() {
@@ -110,6 +111,7 @@ class _VehicleWidgetState extends State<VehicleWidget>
   }
 
   void _resetDragState() {
+    _dragGeneration++;
     _snapController.stop();
     _snapAnimation = null;
     _dragOffsetPx.value = 0.0;
@@ -162,6 +164,7 @@ class _VehicleWidgetState extends State<VehicleWidget>
       _triggerLockedFeedback();
       return;
     }
+    _dragGeneration++;
     _snapController.stop();
     _snapAnimation = null;
 
@@ -247,6 +250,8 @@ class _VehicleWidgetState extends State<VehicleWidget>
   }
 
   Future<void> _snapToNearestCellAndCommit() async {
+    final generation = _dragGeneration;
+    final capturedBoardState = widget.boardState;
     final cellSize = widget.cellSize;
     final vehicle = widget.vehicle;
 
@@ -273,7 +278,12 @@ class _VehicleWidgetState extends State<VehicleWidget>
       _dragOffsetPx.value = targetOffsetPx;
     }
 
-    if (!mounted || widget.isWon) return;
+    if (!mounted ||
+        widget.isWon ||
+        _dragGeneration != generation ||
+        !identical(widget.boardState, capturedBoardState)) {
+      return;
+    }
 
     // Only call BLoC after the 100ms snap animation completes and the grid cell changed
     if (finalCell != startCell) {
@@ -293,6 +303,7 @@ class _VehicleWidgetState extends State<VehicleWidget>
       // If parent rejected the move (e.g. incomplete tutorial drag), reset pixel offset
       if (mounted &&
           !widget.isWon &&
+          _dragGeneration == generation &&
           widget.vehicle.row == startRow &&
           widget.vehicle.col == startCol &&
           _dragOffsetPx.value != 0.0) {

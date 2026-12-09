@@ -280,7 +280,15 @@ class _DailyScreenState extends State<DailyScreen> with WidgetsBindingObserver {
           child: Column(
             children: [
               if (state.isWon)
-                _buildCompletedBanner(state, boardState.moveCount),
+                _buildCompletedBanner(state, boardState.moveCount)
+              else
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: _DailyTelemetryBar(
+                    moveCount: boardState.moveCount,
+                    optimalMoves: boardState.optimalMoves,
+                  ),
+                ),
               Expanded(
                 child: Center(
                   child: ConstrainedBox(
@@ -707,6 +715,105 @@ class _DailyScreenState extends State<DailyScreen> with WidgetsBindingObserver {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _DailyTelemetryBar extends StatelessWidget {
+  final int moveCount;
+  final int optimalMoves;
+
+  const _DailyTelemetryBar({
+    required this.moveCount,
+    required this.optimalMoves,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final isOverPar = optimalMoves > 0 && moveCount > optimalMoves;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: DaylightColors.surfaceWhite,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: DaylightColors.surfaceLip, width: 1.4),
+        boxShadow: [
+          BoxShadow(
+            color: DaylightColors.inkPrimary.withValues(alpha: 0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Text(
+            'MOVES',
+            style: DaylightTypography.rounded(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: DaylightColors.inkSecondary,
+              letterSpacing: 0.6,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            '$moveCount',
+            style: DaylightTypography.rounded(
+              fontSize: 17,
+              fontWeight: FontWeight.w900,
+              color: isOverPar
+                  ? DaylightColors.frontierAmberLip
+                  : DaylightColors.inkPrimary,
+              tabular: true,
+            ),
+          ),
+          Container(
+            width: 1,
+            height: 24,
+            margin: const EdgeInsets.symmetric(horizontal: 14),
+            color: DaylightColors.surfaceLip,
+          ),
+          Text(
+            'PAR',
+            style: DaylightTypography.rounded(
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              color: DaylightColors.inkSecondary,
+              letterSpacing: 0.6,
+            ),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            optimalMoves > 0 ? '$optimalMoves' : '—',
+            style: DaylightTypography.rounded(
+              fontSize: 17,
+              fontWeight: FontWeight.w900,
+              color: DaylightColors.inkPrimary,
+              tabular: true,
+            ),
+          ),
+          const Spacer(),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: DaylightColors.frontierFill,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: DaylightColors.frontierAmber, width: 1.2),
+            ),
+            child: Text(
+              'DAILY',
+              style: DaylightTypography.rounded(
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+                color: DaylightColors.frontierAmberLip,
+                letterSpacing: 0.7,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

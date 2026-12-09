@@ -112,14 +112,43 @@ class _WinDialogState extends State<WinDialog>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  'Level #${widget.levelId}',
-                  style: DaylightTypography.rounded(
-                    color: DaylightColors.inkSecondary,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    tabular: true,
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Level #${widget.levelId}',
+                      style: DaylightTypography.rounded(
+                        color: DaylightColors.inkSecondary,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w800,
+                        tabular: true,
+                      ),
+                    ),
+                    if (widget.difficultyLabel.trim().isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: DaylightColors.canvasBg,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: DaylightColors.surfaceLip),
+                        ),
+                        child: Text(
+                          widget.difficultyLabel.toUpperCase(),
+                          style: DaylightTypography.rounded(
+                            color: DaylightColors.inkSecondary,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
                 const SizedBox(height: 6),
                 Text(

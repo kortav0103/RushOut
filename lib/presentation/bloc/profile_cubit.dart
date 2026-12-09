@@ -230,6 +230,7 @@ class ProfileCubit extends Cubit<ProfileState> {
 
     try {
       final syncReport = await _identityService.setUsername(rawName);
+      if (isClosed) return false;
       if (syncReport != null && !syncReport.success) {
         emit(
           state.copyWith(
@@ -251,6 +252,7 @@ class ProfileCubit extends Cubit<ProfileState> {
       );
       return true;
     } on ArgumentError catch (e) {
+      if (isClosed) return false;
       emit(
         state.copyWith(
           status: ProfileActionStatus.error,
@@ -259,6 +261,7 @@ class ProfileCubit extends Cubit<ProfileState> {
       );
       return false;
     } catch (_) {
+      if (isClosed) return false;
       emit(
         state.copyWith(
           status: ProfileActionStatus.error,
@@ -294,6 +297,7 @@ class ProfileCubit extends Cubit<ProfileState> {
 
     try {
       await _identityService.requestEmailOtp(normalized);
+      if (isClosed) return false;
       emit(
         state.copyWith(
           status: ProfileActionStatus.success,
@@ -305,6 +309,7 @@ class ProfileCubit extends Cubit<ProfileState> {
       );
       return true;
     } on ServerException catch (e) {
+      if (isClosed) return false;
       emit(
         state.copyWith(
           status: ProfileActionStatus.error,
@@ -313,6 +318,7 @@ class ProfileCubit extends Cubit<ProfileState> {
       );
       return false;
     } on ArgumentError catch (e) {
+      if (isClosed) return false;
       emit(
         state.copyWith(
           status: ProfileActionStatus.error,
@@ -321,6 +327,7 @@ class ProfileCubit extends Cubit<ProfileState> {
       );
       return false;
     } catch (_) {
+      if (isClosed) return false;
       emit(
         state.copyWith(
           status: ProfileActionStatus.error,
@@ -370,6 +377,7 @@ class ProfileCubit extends Cubit<ProfileState> {
         email: targetEmail,
         otpCode: otpCode,
       );
+      if (isClosed) return false;
       if (report.success) {
         emit(
           state.copyWith(
@@ -394,6 +402,7 @@ class ProfileCubit extends Cubit<ProfileState> {
       );
       return true;
     } on ServerException catch (e) {
+      if (isClosed) return false;
       emit(
         state.copyWith(
           status: ProfileActionStatus.error,
@@ -402,6 +411,7 @@ class ProfileCubit extends Cubit<ProfileState> {
       );
       return false;
     } on ArgumentError catch (e) {
+      if (isClosed) return false;
       emit(
         state.copyWith(
           status: ProfileActionStatus.error,
@@ -411,6 +421,7 @@ class ProfileCubit extends Cubit<ProfileState> {
       );
       return false;
     } catch (_) {
+      if (isClosed) return false;
       emit(
         state.copyWith(
           status: ProfileActionStatus.error,
@@ -437,6 +448,7 @@ class ProfileCubit extends Cubit<ProfileState> {
 
     try {
       await _identityService.setCloudSyncEnabled(enabled);
+      if (isClosed) return;
       if (!enabled) {
         emit(
           state.copyWith(
@@ -450,6 +462,7 @@ class ProfileCubit extends Cubit<ProfileState> {
       }
       await syncNow();
     } on ServerException catch (e) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: ProfileActionStatus.error,
@@ -457,6 +470,7 @@ class ProfileCubit extends Cubit<ProfileState> {
         ),
       );
     } catch (_) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: ProfileActionStatus.error,
@@ -476,6 +490,7 @@ class ProfileCubit extends Cubit<ProfileState> {
     );
 
     final report = await _identityService.syncWithCloud(force: true);
+    if (isClosed) return report;
     if (report.success) {
       emit(
         state.copyWith(
@@ -512,6 +527,7 @@ class ProfileCubit extends Cubit<ProfileState> {
     );
     try {
       await _identityService.signOutCloudAccount();
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: ProfileActionStatus.success,
@@ -522,6 +538,7 @@ class ProfileCubit extends Cubit<ProfileState> {
         ),
       );
     } catch (_) {
+      if (isClosed) return;
       emit(
         state.copyWith(
           status: ProfileActionStatus.error,
@@ -541,6 +558,7 @@ class ProfileCubit extends Cubit<ProfileState> {
     );
     try {
       await _identityService.deleteCloudAccount();
+      if (isClosed) return false;
       emit(
         state.copyWith(
           status: ProfileActionStatus.success,
@@ -552,6 +570,7 @@ class ProfileCubit extends Cubit<ProfileState> {
       );
       return true;
     } on ServerException catch (e) {
+      if (isClosed) return false;
       emit(
         state.copyWith(
           status: ProfileActionStatus.error,
@@ -560,6 +579,7 @@ class ProfileCubit extends Cubit<ProfileState> {
       );
       return false;
     } catch (_) {
+      if (isClosed) return false;
       emit(
         state.copyWith(
           status: ProfileActionStatus.error,

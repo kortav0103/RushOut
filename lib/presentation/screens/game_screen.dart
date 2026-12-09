@@ -275,7 +275,7 @@ class _GameScreenState extends State<GameScreen> {
     if (!state.canShowSkipButton) return;
     if (!state.canSkipLevel) {
       _showSnackBar(
-        state.skipLockedReason ?? 'Make more moves before skipping!',
+        state.skipLockedReason ?? 'Unable to skip this level.',
       );
       return;
     }
@@ -412,34 +412,37 @@ class _GameScreenState extends State<GameScreen> {
       context: context,
       barrierDismissible: false,
       builder: (dialogContext) {
-        return WinDialog(
-          levelId: state.level.id,
-          difficultyLabel: state.level.difficulty.label,
-          userMoves: state.boardState.moveCount,
-          optimalMoves: state.boardState.optimalMoves,
-          earnedStars: state.earnedStars,
-          hasNextLevel: state.hasNextLevel,
-          isTutorialComplete: isTutorialComplete,
-          onBackToLevels: () {
-            Navigator.of(dialogContext).pop();
-            Navigator.of(context).pop(GameScreen.backToLevelsResult);
-          },
-          onReplay: () {
-            Navigator.of(dialogContext).pop();
-            setState(() {
-              _winDialogShown = false;
-            });
-            _gameCubit.reset();
-          },
-          onNextLevel: () {
-            Navigator.of(dialogContext).pop();
-            if (state.hasNextLevel) {
+        return PopScope(
+          canPop: false,
+          child: WinDialog(
+            levelId: state.level.id,
+            difficultyLabel: state.level.difficulty.label,
+            userMoves: state.boardState.moveCount,
+            optimalMoves: state.boardState.optimalMoves,
+            earnedStars: state.earnedStars,
+            hasNextLevel: state.hasNextLevel,
+            isTutorialComplete: isTutorialComplete,
+            onBackToLevels: () {
+              Navigator.of(dialogContext).pop();
+              Navigator.of(context).pop(GameScreen.backToLevelsResult);
+            },
+            onReplay: () {
+              Navigator.of(dialogContext).pop();
               setState(() {
                 _winDialogShown = false;
               });
-              _gameCubit.loadNextLevel();
-            }
-          },
+              _gameCubit.reset();
+            },
+            onNextLevel: () {
+              Navigator.of(dialogContext).pop();
+              if (state.hasNextLevel) {
+                setState(() {
+                  _winDialogShown = false;
+                });
+                _gameCubit.loadNextLevel();
+              }
+            },
+          ),
         );
       },
     );
@@ -558,6 +561,14 @@ class _GameScreenState extends State<GameScreen> {
                     ),
                     child: Column(
                       children: [
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 460),
+                          child: _GameTelemetryBar(
+                            moveCount: state.boardState.moveCount,
+                            optimalMoves: state.boardState.optimalMoves,
+                            difficulty: state.level.difficulty,
+                          ),
+                        ),
                         if (state.isTutorialMode &&
                             state.isLoadingTutorial) ...[
                           const SizedBox(height: 8),
@@ -835,6 +846,153 @@ class _GameScreenState extends State<GameScreen> {
         },
         ),
       ),
+    );
+  }
+}
+
+class _GameTelemetryBar extends StatelessWidget {
+  final int moveCount;
+  final int optimalMoves;
+  final Difficulty difficulty;
+
+  const _GameTelemetryBar({
+    required this.moveCount,
+    required this.optimalMoves,
+    required this.difficulty,
+  });
+
+  Color get _diffBg {
+    switch (difficulty) {
+      case Difficulty.easy:
+        return DaylightColors.completedMint.withValues(alpha: 0.16);
+      case Difficulty.medium:
+        return DaylightColors.frontierFill;
+      case Difficulty.hard:
+        return DaylightColors.brandRed.withValues(alpha: 0.13);
+    }
+  }
+
+  Color get _diffBorder {
+    switch (difficulty) {
+      case Difficulty.easy:
+        return DaylightColors.completedMint.withValues(alpha: 0.55);
+      case Difficulty.medium:
+        return DaylightColors.frontierAmber;
+      case Difficulty.hard:
+        return DaylightColors.brandRed.withValues(alpha: 0.45);
+    }
+  }
+
+  Color get _diffText {
+    switch (difficulty) {
+      case Difficulty.easy:
+        return DaylightColors.completedMintLip;
+      case Difficulty.medium:
+        return DaylightColors.frontierAmberLip;
+      case Difficulty.hard:
+        return DaylightColors.brandRedLip;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isOverPar = optimalMoves > 0 && moveCount > optimalMoves;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: DaylightColors.surfaceWhite,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: DaylightColors.surfaceLip, width: 1.4),
+        boxShadow: [
+          BoxShadow(
+            color: DaylightColors.inkPrimary.withValues(alpha: 0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          _TelemetryChip(
+            label: 'MOVES',
+            value: '$moveCount',
+            valueColor: isOverPar
+                ? DaylightColors.frontierAmberLip
+                : DaylightColors.inkPrimary,
+          ),
+          Container(
+            width: 1,
+            height: 24,
+            margin: const EdgeInsets.symmetric(horizontal: 14),
+            color: DaylightColors.surfaceLip,
+          ),
+          _TelemetryChip(
+            label: 'PAR',
+            value: optimalMoves > 0 ? '$optimalMoves' : '—',
+            valueColor: DaylightColors.inkPrimary,
+          ),
+          const Spacer(),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: _diffBg,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: _diffBorder, width: 1.2),
+            ),
+            child: Text(
+              difficulty.label.toUpperCase(),
+              style: DaylightTypography.rounded(
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+                color: _diffText,
+                letterSpacing: 0.7,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TelemetryChip extends StatelessWidget {
+  final String label;
+  final String value;
+  final Color valueColor;
+
+  const _TelemetryChip({
+    required this.label,
+    required this.value,
+    required this.valueColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Text(
+          label,
+          style: DaylightTypography.rounded(
+            fontSize: 11,
+            fontWeight: FontWeight.w800,
+            color: DaylightColors.inkSecondary,
+            letterSpacing: 0.6,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          value,
+          style: DaylightTypography.rounded(
+            fontSize: 17,
+            fontWeight: FontWeight.w900,
+            color: valueColor,
+            tabular: true,
+          ),
+        ),
+      ],
     );
   }
 }

@@ -13,7 +13,7 @@ class ProfileDialog {
     required ProfileCubit profileCubit,
   }) async {
     profileCubit.clearTransientState();
-    await showDialog<void>(
+    final shouldEditName = await showDialog<bool>(
       context: context,
       barrierDismissible: true,
       builder: (_) => BlocProvider<ProfileCubit>.value(
@@ -21,6 +21,13 @@ class ProfileDialog {
         child: const _ProfileDialogContent(),
       ),
     );
+    if (shouldEditName == true && context.mounted) {
+      await UsernamePromptDialog.show(
+        context,
+        profileCubit: profileCubit,
+        allowGuestSkip: false,
+      );
+    }
   }
 }
 
@@ -206,14 +213,7 @@ class _ProfileDialogContentState extends State<_ProfileDialogContent> {
           ),
           onPressed: state.isBusy
               ? null
-              : () async {
-                  Navigator.of(context).pop();
-                  await UsernamePromptDialog.show(
-                    context,
-                    profileCubit: cubit,
-                    allowGuestSkip: false,
-                  );
-                },
+              : () => Navigator.of(context).pop(true),
         ),
       ],
     );

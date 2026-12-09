@@ -403,7 +403,7 @@ void main() {
     );
 
     testWidgets(
-      'Skip Level is locked at 0 moves and unlocks next level with isUnlocked == true after minimum moves',
+      'Skip Level works immediately at 0 moves and unlocks next level with isUnlocked == true',
       (tester) async {
         final audio = AudioService(enablePlatformAudio: false);
         final localDb = InMemoryLocalDatabaseDataSource();
@@ -428,16 +428,7 @@ void main() {
         );
         await pumpFrames(tester, ms: 300);
 
-        // At 0 moves, tapping Skip must NOT open the Skip confirmation dialog
-        await tester.tap(find.byIcon(Icons.skip_next_rounded));
-        await pumpFrames(tester, ms: 300);
-        expect(find.text('Skip Level #1?'), findsNothing);
-        expect(find.text('Level #1'), findsOneWidget);
-
-        // Make 2 non-winning moves to unlock Skip (requiredMovesToSkip == 2 for optimalMoves 2)
-        await dragVehicleByCells(tester, find.text('↕'), dxCells: 0, dyCells: 2);
-        await dragVehicleByCells(tester, find.text('↕'), dxCells: 0, dyCells: -2);
-
+        // At 0 moves, tapping Skip opens the confirmation dialog immediately
         await tester.tap(find.byIcon(Icons.skip_next_rounded));
         await pumpFrames(tester, ms: 300);
         expect(find.text('Skip Level #1?'), findsOneWidget);

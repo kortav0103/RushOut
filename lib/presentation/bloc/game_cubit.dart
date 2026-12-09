@@ -82,10 +82,9 @@ class GameState extends Equatable {
 
   bool get hasNextLevel => isTutorialReplay || nextLevel != null;
 
-  int get requiredMovesToSkip => math.min(5, math.max(2, level.optimalMoves));
+  int get requiredMovesToSkip => 0;
 
-  int get movesRemainingToUnlockSkip =>
-      math.max(0, requiredMovesToSkip - boardState.moveCount);
+  int get movesRemainingToUnlockSkip => 0;
 
   bool get canShowSkipButton =>
       !isTutorialMode &&
@@ -96,17 +95,14 @@ class GameState extends Equatable {
 
   bool get isSkipQuotaReached => activeSkippedCount >= maxActiveSkippedLevels;
 
-  bool get canSkipLevel =>
-      canShowSkipButton &&
-      boardState.moveCount >= requiredMovesToSkip &&
-      !isSkipQuotaReached;
+  bool get canSkipLevel => canShowSkipButton && !isSkipQuotaReached;
 
   String? get skipLockedReason {
     if (!canShowSkipButton || canSkipLevel) return null;
     if (isSkipQuotaReached) {
       return 'Skip limit reached ($maxActiveSkippedLevels/$maxActiveSkippedLevels). Clear a skipped level first!';
     }
-    return 'Try $movesRemainingToUnlockSkip more ${movesRemainingToUnlockSkip == 1 ? 'move' : 'moves'} to unlock Skip!';
+    return null;
   }
 
   Move? get currentTutorialMove => (isTutorialMode &&

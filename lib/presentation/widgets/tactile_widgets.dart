@@ -79,6 +79,14 @@ class _TactileKeycapState extends State<TactileKeycap> {
   }
 
   @override
+  void didUpdateWidget(covariant TactileKeycap oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if ((!widget.enabled || widget.onTap == null) && _isPressed) {
+      _isPressed = false;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final pressOffset = _isPressed ? 2.0 : 0.0;
     final currentLip = (widget.lipHeight - pressOffset).clamp(0.5, widget.lipHeight);
@@ -88,7 +96,9 @@ class _TactileKeycapState extends State<TactileKeycap> {
       onTapDown: (_) => _setPressed(true),
       onTapUp: (_) {
         _setPressed(false);
-        widget.onTap?.call();
+        if (widget.enabled) {
+          widget.onTap?.call();
+        }
       },
       onTapCancel: () => _setPressed(false),
       child: AnimatedContainer(

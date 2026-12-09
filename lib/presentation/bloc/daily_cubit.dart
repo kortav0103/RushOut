@@ -69,7 +69,9 @@ class DailyState extends Equatable {
     bool? isSubmittingScore,
     bool? scoreSubmitted,
     int? submittedMoves,
+    bool clearSubmittedMoves = false,
     String? submittedPlayerName,
+    bool clearSubmittedPlayerName = false,
     String? errorMessage,
     bool clearError = false,
     String? submitErrorMessage,
@@ -89,8 +91,11 @@ class DailyState extends Equatable {
       bestStars: bestStars ?? this.bestStars,
       isSubmittingScore: isSubmittingScore ?? this.isSubmittingScore,
       scoreSubmitted: scoreSubmitted ?? this.scoreSubmitted,
-      submittedMoves: submittedMoves ?? this.submittedMoves,
-      submittedPlayerName: submittedPlayerName ?? this.submittedPlayerName,
+      submittedMoves:
+          clearSubmittedMoves ? null : (submittedMoves ?? this.submittedMoves),
+      submittedPlayerName: clearSubmittedPlayerName
+          ? null
+          : (submittedPlayerName ?? this.submittedPlayerName),
       errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
       submitErrorMessage: clearSubmitError
           ? null
@@ -243,6 +248,8 @@ class DailyCubit extends Cubit<DailyState> {
         clearBestMoves: true,
         bestStars: 0,
         scoreSubmitted: false,
+        clearSubmittedMoves: true,
+        clearSubmittedPlayerName: true,
         clearSubmitError: true,
       ),
     );
@@ -317,7 +324,9 @@ class DailyCubit extends Cubit<DailyState> {
             bestStars: bestStars,
             scoreSubmitted: challenge.scoreSubmitted,
             submittedMoves: challenge.submittedMoves,
+            clearSubmittedMoves: challenge.submittedMoves == null,
             submittedPlayerName: challenge.submittedPlayerName,
+            clearSubmittedPlayerName: challenge.submittedPlayerName == null,
           ),
         );
         return;
@@ -336,7 +345,9 @@ class DailyCubit extends Cubit<DailyState> {
           bestStars: 0,
           scoreSubmitted: challenge.scoreSubmitted,
           submittedMoves: challenge.submittedMoves,
+          clearSubmittedMoves: challenge.submittedMoves == null,
           submittedPlayerName: challenge.submittedPlayerName,
+          clearSubmittedPlayerName: challenge.submittedPlayerName == null,
         ),
       );
     } on EmptyDataException catch (e) {

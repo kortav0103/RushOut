@@ -48,13 +48,19 @@ class _ParkingBoardWidgetState extends State<ParkingBoardWidget>
   late final AnimationController _hintPulseController;
   late final AnimationController _escapeController;
 
+  bool get _needsPulse =>
+      widget.activeHint != null || widget.tutorialTargetSlot != null;
+
   @override
   void initState() {
     super.initState();
     _hintPulseController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
-    )..repeat(reverse: true);
+    );
+    if (_needsPulse) {
+      _hintPulseController.repeat(reverse: true);
+    }
     _escapeController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 520),
@@ -68,6 +74,12 @@ class _ParkingBoardWidgetState extends State<ParkingBoardWidget>
   @override
   void didUpdateWidget(covariant ParkingBoardWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (_needsPulse && !_hintPulseController.isAnimating) {
+      _hintPulseController.repeat(reverse: true);
+    } else if (!_needsPulse && _hintPulseController.isAnimating) {
+      _hintPulseController.stop();
+      _hintPulseController.reset();
+    }
     if (widget.isWon && !oldWidget.isWon) {
       _escapeController.forward(from: 0.0);
     } else if (!widget.isWon && oldWidget.isWon) {

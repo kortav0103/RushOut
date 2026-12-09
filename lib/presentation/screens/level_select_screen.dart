@@ -552,11 +552,17 @@ class _TactileLevelTile extends StatelessWidget {
       borderColor = DaylightColors.frontierAmber;
       borderWidth = 2.5;
       lipHeight = 3.5;
-    } else if (isThreeStars) {
+    } else if (isSkipped && !isCompleted) {
+      surfaceColor = DaylightColors.frontierFill;
+      lipColor = DaylightColors.frontierAmberLip;
+      borderColor = DaylightColors.frontierAmber;
+      borderWidth = 1.8;
+      lipHeight = 3.0;
+    } else if (isCompleted) {
       surfaceColor = DaylightColors.surfaceWhite;
       lipColor = DaylightColors.completedMintLip;
       borderColor = DaylightColors.completedMint;
-      borderWidth = 2.0;
+      borderWidth = isThreeStars ? 2.0 : 1.5;
       lipHeight = 3.5;
     } else {
       surfaceColor = DaylightColors.surfaceWhite;
@@ -600,7 +606,13 @@ class _TactileLevelTile extends StatelessWidget {
                 size: 14,
                 color: DaylightColors.lockedInk,
               )
-            else if (stars == 0 && !isSkipped)
+            else if (isSkipped && !isCompleted)
+              const Icon(
+                Icons.skip_next_rounded,
+                size: 17,
+                color: DaylightColors.frontierAmberLip,
+              )
+            else if (stars == 0)
               Icon(
                 Icons.play_arrow_rounded,
                 size: 17,

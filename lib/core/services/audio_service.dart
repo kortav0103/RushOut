@@ -130,8 +130,9 @@ class AudioService with WidgetsBindingObserver {
     if (_isMuted || _isInBackground || player == null) return;
     try {
       await player.setReleaseMode(ReleaseMode.loop);
+      final bgmAsset = AppConstants.bgmLoopPath.replaceFirst(RegExp(r'^assets/'), '');
       await player.play(
-        AssetSource('audio/bgm_loop.mp3'),
+        AssetSource(bgmAsset),
         volume: 0.35,
       );
       if (_bgmPlayer != player) return;
@@ -196,7 +197,10 @@ class AudioService with WidgetsBindingObserver {
 
   Future<void> playCarSelect() => playSfx(AppConstants.sfxCarSelect);
 
-  Future<void> playSlide() => playSfx(AppConstants.sfxSlide);
+  Future<void> playSlide() async {
+    await _hapticService.lightImpact();
+    await playSfx(AppConstants.sfxSlide);
+  }
 
   Future<void> playHornCollide() async {
     await _hapticService.lightImpact();
@@ -207,7 +211,10 @@ class AudioService with WidgetsBindingObserver {
 
   Future<void> playHintPing() => playSfx(AppConstants.sfxHintPing);
 
-  Future<void> playWin() => playSfx(AppConstants.sfxWin);
+  Future<void> playWin() async {
+    await _hapticService.mediumImpact();
+    await playSfx(AppConstants.sfxWin);
+  }
 
   Future<void> playStarPop() => playSfx(AppConstants.sfxStarPop);
 

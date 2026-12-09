@@ -53,7 +53,12 @@ class LeaderboardRepositoryImpl implements LeaderboardRepository {
 
     PlayerLeaderboardRank? myRank;
     if (includeMyRank) {
-      myRank = await remoteDataSource.fetchPlayerLeaderboardRank(challengeDate);
+      try {
+        myRank = await remoteDataSource.fetchPlayerLeaderboardRank(challengeDate);
+      } catch (_) {
+        // Non-fatal: still display loaded leaderboard entries even if rank lookup fails.
+        myRank = null;
+      }
     }
 
     final currentUserId = remoteDataSource.currentUserId;
