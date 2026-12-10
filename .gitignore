@@ -60,4 +60,7 @@ supabase/.temp/
 repomix-output.*
 
 GEMINI.md
-./report_spec_doc
+/report_spec_doc/
+CONTENT_TECHNICAL_AUDIT.md
+evaluation_criteria.md
+ios/Flutter/ephemeral/

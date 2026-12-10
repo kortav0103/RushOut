@@ -4,6 +4,7 @@ analyzer:
     - windows/**
     - android/**
     - ios/**
+    - report_spec_doc/**
 include: package:flutter_lints/flutter.yaml
 
 linter:

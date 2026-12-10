@@ -46,14 +46,21 @@ android {
 
     buildTypes {
         release {
+            val isReleaseTaskRequested = gradle.startParameter.taskNames.any { taskName ->
+                taskName.contains("release", ignoreCase = true) ||
+                    taskName.equals("assemble", ignoreCase = true) ||
+                    taskName.equals("bundle", ignoreCase = true)
+            }
             val hasReleaseKeystore = keystorePropertiesFile.exists() &&
                 !keystoreProperties.getProperty("storeFile").isNullOrBlank()
-            if (!hasReleaseKeystore) {
+            if (isReleaseTaskRequested && !hasReleaseKeystore) {
                 throw GradleException(
                     "Release signing requires android/key.properties with storeFile, storePassword, keyAlias, and keyPassword."
                 )
             }
-            signingConfig = signingConfigs.getByName("release")
+            if (hasReleaseKeystore) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(

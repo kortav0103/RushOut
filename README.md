@@ -1,5 +1,7 @@
 # RushOut — Daylight Tactile Sliding Block Puzzle
 
+[![Flutter CI](https://github.com/kortav0103/RushOut/actions/workflows/ci.yml/badge.svg)](https://github.com/kortav0103/RushOut/actions/workflows/ci.yml)
+
 > **Course:** Mobile Application Development (`CO3043`) — Ho Chi Minh City University of Technology (HCMUT)  
 > **Instructor:** Minh Khuê PHAN TRAN  
 > **Student / Author:** Dương Đăng Khoa — Student ID: `2352551`  
@@ -20,7 +22,7 @@
 | **Undo, Reset & Auto-Save** | `FR-04` | Full `moveHistory` stack with 1-step Undo, Reset, and automatic mid-level persistence in SQLite `in_progress_levels`. |
 | **Offline BFS Hint Solver** | `FR-05` | `BfsSolver.findNextMove` runs in a background `Isolate.run` (`maxVisitedStates: 100000`) with `_hintRequestId` race-condition protection (2 free hints per level). |
 | **Interactive Level #1 Tutorial** | `FR-06` | Solver-driven onboarding (`TutorialService` + `BfsSolver.solve`) locking non-target vehicles and highlighting target slots. |
-| **Fair Skip Policy & Frontier Jump** | `FR-07` | Skip stuck levels after minimum effort moves (`min(5, max(2, optimalMoves))`, max `3` active skipped levels); `LevelSelectScreen` auto-scrolls to the frontier tile. |
+| **Fair Skip Policy & Frontier Jump** | `FR-07` | Skip stuck levels (max `3` active skipped levels); `LevelSelectScreen` auto-scrolls to the frontier tile. |
 | **UTC Daily Challenge** | `FR-08` | Synchronized to UTC `YYYY-MM-DD` (`daily_challenges`), cached offline in SQLite `daily_cache`, with automatic rollover and connectivity-restore reload. |
 | **Anti-Cheat Global Leaderboard** | `FR-09` | Scores are submitted as full move sequences (`p_moves`) to `submit_daily_score` RPC for 100% server-side board replay verification; `LeaderboardScreen` supports `limit + 1` pagination and pinned `_MyRankCard`. |
 | **Guest-First + Email OTP Cloud Sync** | `FR-10` | Zero-friction offline Guest Mode; optional 6-digit Email OTP linking (`FlutterSecureStorage`), 2-way `updated_at` cloud merge (`player_profiles`, `player_level_progress`), and instant `delete_my_account()` RPC. |
@@ -120,15 +122,13 @@ flutter test
 
 ## 4. Project Documentation
 
-- **Assignment 01 Specification:** [`docs/ASSIGNMENT_01_SPECIFICATION.md`](docs/ASSIGNMENT_01_SPECIFICATION.md)
-- **Assignment 02 Test Report & Change Log:** [`docs/TEST_REPORT_AND_CHANGELOG.md`](docs/TEST_REPORT_AND_CHANGELOG.md)
 - **Supabase Database Schema & Anti-Cheat RPCs:** [`supabase/schema.sql`](supabase/schema.sql)
 
 ---
 
 ## 5. AI Tools Usage Declaration
 
-> *In compliance with the **Additional Rules** of `evaluation_criteria.md`, all AI-assisted tooling used during this project is formally declared below:*
+> *In compliance with the **Additional Rules** of the course project grading rubric (`CO3043`), all AI-assisted tooling used during this project is formally declared below:*
 
 | AI Tool | Scope of Assistance | Verification & Ownership |
 | :--- | :--- | :--- |
